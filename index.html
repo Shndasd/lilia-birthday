@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#211521"><title>A little universe</title>
+<style id="gateStyle">
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#573141,#261925 52%,#140f17);color:#f7e5d9;font-family:Arial,sans-serif}.gate{padding:35px 24px;max-width:450px;width:100%;text-align:center}.lock-art{width:130px;height:130px;position:relative;margin:0 auto 34px;display:grid;place-items:center;font-family:Georgia,serif;color:#eebcaa;font-size:60px;border:1px solid #dcad9b65;border-radius:50%;animation:breathe 4s infinite ease-in-out}.lock-art:before,.lock-art:after{content:"";position:absolute;inset:-14px;border:1px solid #dcad9b30;border-radius:50%;transform:rotate(45deg) scaleY(.72)}.lock-art:after{transform:rotate(-45deg) scaleY(.72)}.gate h1{font:400 clamp(38px,8vw,55px)/1.03 Georgia,serif;margin:0 0 15px;letter-spacing:-.05em}.gate h1 em{color:#e9b9ae}.gate p{color:#d7babe;font-size:14px;line-height:1.6;margin:0 0 25px}.gate form{display:grid;gap:10px;margin:0 auto;max-width:330px}.gate input,.gate button{border-radius:35px;padding:15px 19px;border:1px solid #c59f9a85;font-size:16px}.gate input{background:#1e111d80;color:#fff4ed;outline:none;letter-spacing:.05em;text-align:center}.gate input:focus{border-color:#f6c3b1}.gate button{color:#2c1724;background:#edc2b3;cursor:pointer;font-weight:bold}.gate button:disabled{opacity:.6;cursor:wait}.gate small{display:block;margin-top:17px;color:#ae9197;font-size:11px}.status{font-size:12px!important;min-height:19px;color:#f7adb2!important;margin:4px 0 0!important}.gate-kicker{color:#dba9a9;font-size:10px;letter-spacing:.22em;text-transform:uppercase;margin-bottom:15px}.gate button:focus-visible{outline:2px solid white;outline-offset:4px}@keyframes breathe{50%{box-shadow:0 0 55px #e7a7a321}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<main class="gate"><div class="lock-art" aria-hidden="true">✳</div><div class="gate-kicker">A private invitation</div><h1>A little universe,<br><em>just for you.</em></h1><p>Enter the secret passphrase to open your surprise.</p><form id="gateForm"><input id="passphrase" type="password" placeholder="Your passphrase" aria-label="Passphrase" autocomplete="off" autocapitalize="none" spellcheck="false" required><button id="unlock" type="submit">Unlock your surprise →</button><p class="status" role="status" id="status"></p></form><small>Only you have the key.</small></main>
+<script id="encrypted-data" type="application/octet-stream"></script>
+<script>
+(() => {
+ const salt="J0Bc9Z4u+khshn38EM+QKw==", iv="7/3uyP4bxxXqK9SZ";
+ const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const form=document.getElementById('gateForm'), input=document.getElementById('passphrase'), status=document.getElementById('status'), button=document.getElementById('unlock');
+ async function unlock(pass){
+  if(!globalThis.crypto?.subtle){status.textContent="Please open this page over HTTPS in a modern browser.";return;}
+  button.disabled=true;button.textContent="Opening your universe…";status.textContent="";
+  try{
+   const enc=new TextEncoder();
+   const keybase=await crypto.subtle.importKey('raw',enc.encode(pass.trim()),'PBKDF2',false,['deriveKey']);
+   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:decode(salt),iterations:600000,hash:'SHA-256'},keybase,{name:'AES-GCM',length:256},false,['decrypt']);
+   const pieces=await Promise.all(['./payload-1.txt', './payload-2.txt', './payload-3.txt'].map(async path=>{const response=await fetch(path);if(!response.ok)throw new Error('Could not load the invitation');return (await response.text()).trim()}));const cipher=decode(pieces.join(''));
+   const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},key,cipher);
+   const payload=JSON.parse(new TextDecoder().decode(data));
+   const urls={};for(const [name,asset] of Object.entries(payload.assets)){urls[name]=URL.createObjectURL(new Blob([decode(asset.data)],{type:asset.mime}));}
+   const inject=s=>s.replace(/@@([\w.-]+)@@/g,(_,name)=>urls[name]||"");
+   const css=document.createElement('style');css.id='story-style';css.textContent=inject(payload.css);document.head.append(css);
+   document.getElementById('gateStyle').remove();document.title=payload.title;document.body.innerHTML=inject(payload.body);
+   const script=document.createElement('script');script.textContent=inject(payload.js);document.body.append(script);
+  }catch(e){console.warn('Unlock failed',e);status.textContent="That passphrase didn't open the invitation. Try again.";button.disabled=false;button.textContent="Unlock your surprise →";input.focus();}
+ }
+ form.addEventListener('submit',e=>{e.preventDefault();if(input.value.trim())unlock(input.value)});
+})();
+</script></body></html>
